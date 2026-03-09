@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Poker Settlement Pro</title>
+
+<!-- PWA / iPhone settings -->
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABkElEQVRYR+2XMWrDMAxFf8fZ4RuoVYRCzHRDdlYtS0Ue0UscYcRLFy3vYIOn5QffQo2ZuaTS2ROoJUcA1CK1JuwpUI6gC6v91sVgoMc5ALjMgCSFt0DpOJx2lgAcwM3gZP0AqRnsfVq5HUyxGOB7/8RVZKz0U++jDggRg5go4k8NGeA+2O9zDHwEiTAE3AzwML1W+AoJwoA1oTgr2wGeIpAwg0A3qHI6wCshbqAwCyC9DoAkAZ/A6lBoKAFQ/6goKgAM6EBygJ6AiQdcq7j4uNkADf5V96Y2qHqQ7DzM+AEw8IO1Pqp2YUySm4XERmyqBUB+eqqIUf3kJxKmCnyeg+3+c1iN1RtkXY9JKC0y+r3X+geRjxiZlwlR8n4QHE0z6PO4VwBJwRkz5OYFeFJY+MndT0b9lNRXHeRCnThOq7l5J+c0lzM+XnB+pDofD++xp42a8lFz04RMY5XEm0u2vLq4b0BsAN8Bg5qf46yXr0AAAAASUVORK5CYII=">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PokerPro">
+
+<style>
+/* === Styles from your original code === */
+body{
+font-family:-apple-system,BlinkMacSystemFont,sans-serif;
+background:#0f172a;
+color:white;
+margin:0;
+padding:10px;
+}
+h2{text-align:center;}
+button{
+padding:10px 14px;
+border:none;
+border-radius:8px;
+font-size:14px;
+margin:3px;
+}
+.primary{background:#22c55e;color:white;}
+.danger{background:#ef4444;color:white;}
+.add{background:#3b82f6;color:white;}
+table{
+width:100%;
+border-collapse:collapse;
+margin-top:10px;
+background:white;
+color:black;
+border-radius:10px;
+overflow:hidden;
+}
+th,td{
+padding:10px;
+text-align:center;
+}
+th{
+background:#1e293b;
+color:white;
+}
+.controls{
+display:flex;
+justify-content:center;
+gap:10px;
+margin-bottom:10px;
+}
+.buyin-controls button{
+width:32px;
+height:32px;
+font-size:18px;
+font-weight:bold;
+}
+.modal{
+display:none;
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,0.6);
+}
+.modal-content{
+background:white;
+color:black;
+margin:10% auto;
+padding:20px;
+width:90%;
+border-radius:10px;
+}
+.player-list{
+max-height:250px;
+overflow:auto;
+}
+.player-item{
+display:flex;
+align-items:center;
+margin-bottom:6px;
+}
+.player-item input{
+margin-right:10px;
+}
+input.cashbox{
+width:80px;
+padding:6px;
+border-radius:6px;
+border:1px solid #ccc;
+}
+.settlement{
+background:#22c55e;
+color:white;
+padding:8px;
+margin-top:5px;
+border-radius:6px;
+}
+</style>
+</head>
+
+<body>
+<h2>♠ Poker Settlement Pro</h2>
+
+<div class="controls">
+<button class="add" onclick="openModal()">Add Player</button>
+<button class="danger" onclick="clearGame()">Clear Game</button>
+</div>
+
+<table id="table">
+<thead>
+<tr>
+<th>Player</th>
+<th>Buy-ins</th>
+<th>Cash Out</th>
+<th>Net</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+
+<div id="total" style="margin-top:10px;text-align:center;font-size:18px"></div>
+<div style="text-align:center;margin-top:10px;">
+<button class="primary" onclick="calculateSettlement()">💰 Calculate Settlement</button>
+</div>
+<div id="settlements" style="margin-top:15px;"></div>
+
+<!-- PLAYER MODAL -->
+<div class="modal" id="playerModal">
+<div class="modal-content">
+<h3>Select Players</h3>
+<div class="player-list" id="playerList"></div>
+<hr>
+<input id="newPlayer" placeholder="Add new player name">
+<button onclick="addCustomPlayer()">Add</button>
+<br><br>
+<button class="primary" onclick="addSelectedPlayers()">Add Selected</button>
+<button onclick="closeModal()">Cancel</button>
+</div>
+</div>
+
+<script>
+// === JavaScript with offline save & service worker ===
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(console.log);
+}
+
+let players = JSON.parse(localStorage.getItem("players")) || [];
+let availablePlayers = ["Anil","Kiran","Mangesh","Muthu","Naveen","Raghav","Raj","Sada","Shridhar Prasad","Varun","Vetri","Vijay","Vikram"].sort();
+
+function savePlayers(){ localStorage.setItem("players",JSON.stringify(players)); }
+function openModal(){ let list=document.getElementById("playerList"); list.innerHTML=""; availablePlayers.forEach(p=>{ let div=document.createElement("div"); div.className="player-item"; div.innerHTML=`<input type="checkbox" value="${p}"><label>${p}</label>`; list.appendChild(div); }); document.getElementById("playerModal").style.display="block";}
+function closeModal(){ document.getElementById("playerModal").style.display="none"; }
+function addCustomPlayer(){ let name=document.getElementById("newPlayer").value.trim(); if(name){ availablePlayers.push(name); availablePlayers.sort(); document.getElementById("newPlayer").value=""; openModal(); }}
+function addSelectedPlayers(){ let checks=document.querySelectorAll("#playerList input:checked"); checks.forEach(c=>{ if(!players.find(p=>p.name===c.value)){ players.push({name:c.value,buyin:10,cash:""}); } }); closeModal(); render(); savePlayers();}
+function updateBuyin(i,val){ players[i].buyin+=val; if(players[i].buyin<0) players[i].buyin=0; render(); savePlayers();}
+function updateCash(i,val){ players[i].cash=val; let totalBuy=0,totalCash=0; players.forEach(p=>{let cash=parseFloat(p.cash)||0; totalBuy+=p.buyin; totalCash+=cash;}); document.getElementById("total").innerHTML=`Total Buy-ins: $${totalBuy} | Total Cash-out: $${totalCash} | Net: $${totalCash-totalBuy}`; let row=document.querySelectorAll("#table tbody tr")[i]; let net=parseFloat(players[i].cash)||0-players[i].buyin; row.children[3].innerHTML=net; row.children[3].style.color=net>=0?'green':'red'; savePlayers();}
+function render(){ let body=document.querySelector("#table tbody"); body.innerHTML=""; let totalBuy=0,totalCash=0; players.forEach((p,i)=>{ let cash=parseFloat(p.cash)||0, net=cash-p.buyin; totalBuy+=p.buyin; totalCash+=cash; let row=`<tr><td>${p.name}</td><td><div class="buyin-controls"><button onclick="updateBuyin(${i},-10)">-</button>${p.buyin}<button onclick="updateBuyin(${i},10)">+</button></div></td><td><input class="cashbox" type="text" value="${p.cash}" oninput="updateCash(${i},this.value)"></td><td style="font-weight:bold;color:${net>=0?'green':'red'}">${net}</td></tr>`; body.innerHTML+=row; }); document.getElementById("total").innerHTML=`Total Buy-ins: $${totalBuy} | Total Cash-out: $${totalCash} | Net: $${totalCash-totalBuy}`;}
+function calculateSettlement(){ let creditors=[],debtors=[]; players.forEach(p=>{ let cash=parseFloat(p.cash)||0, net=cash-p.buyin; if(net>0) creditors.push({name:p.name,amount:net}); if(net<0) debtors.push({name:p.name,amount:-net}); }); let result=""; while(creditors.length && debtors.length){ let c=creditors[0],d=debtors[0],pay=Math.min(c.amount,d.amount); result+=`<div class="settlement">${d.name} pays ${c.name} $${pay}</div>`; c.amount-=pay; d.amount-=pay; if(c.amount==0) creditors.shift(); if(d.amount==0) debtors.shift(); } document.getElementById("settlements").innerHTML=result||"Balanced";}
+function clearGame(){ if(confirm("Clear entire game?")){ players=[]; document.getElementById("settlements").innerHTML=""; render(); savePlayers(); } }
+render();
+</script>
+</body>
+</html>
